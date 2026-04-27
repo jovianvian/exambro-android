@@ -1,85 +1,120 @@
-# SPH Exam Browser API (Laravel)
+# SPH Exam Browser Backend (Laravel API)
 
-Backend API untuk aplikasi Android `SPH Exam Browser`.
+Backend API untuk sistem Android `SPH Exam Browser` dengan kontrak `/api/...` dan fallback endpoint legacy `/api/v1/...`.
 
 ## Stack
 - Laravel 12
+- PHP 8.2+
 - MySQL
-- Sanctum token auth
-- REST API (`/api/v1`)
+- Laravel Sanctum (token auth)
+- REST API
 
-## Fitur Stage 1 (sudah dibuat)
-- Auth student/admin berbasis token.
-- Manajemen ujian (admin): CRUD dasar + update kode masuk/keluar.
-- Verifikasi kode masuk/keluar ujian (student).
-- Session ujian aktif (resume saat app dibuka ulang).
-- Logging pelanggaran selama ujian.
-- Monitoring admin:
-  - dashboard summary
-  - daftar session aktif
-  - daftar violation + filter
-- Konfigurasi global aplikasi (whitelist domains/pattern).
+## Struktur Proyek Backend
+- `app/Http/Controllers/Api`
+- `app/Http/Requests/Api`
+- `app/Services`
+- `app/Models`
+- `app/Support/ApiResponse.php`
+- `routes/api.php`
+- `database/migrations`
+- `database/seeders`
 
-## Setup Cepat
-1. Copy env:
-```bash
-cp .env.example .env
-```
-2. Sesuaikan koneksi MySQL di `.env`.
-3. Install dependency:
-```bash
-composer install
-```
-4. Generate key + migrate + seed:
-```bash
-php artisan key:generate
-php artisan migrate:fresh --seed
-```
-5. Run server:
-```bash
-php artisan serve
+## Setup Environment MySQL
+`.env` contoh:
+```env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=sph_exam_browser
+DB_USERNAME=root
+DB_PASSWORD=
 ```
 
-## Akun Seed Default
-- Admin:
-  - email: `superadmin@sph.local`
-  - password: `admin123`
-- Student:
-  - student_identifier: `SPH-A-001`
-  - password: `1234`
+Langkah setup:
+1. `cp .env.example .env`
+2. Sesuaikan kredensial database.
+3. `composer install`
+4. `php artisan key:generate`
+5. `php artisan migrate --seed`
+6. `php artisan serve`
 
-## Endpoint Ringkas
+## Auth Setup
+- Login admin: `POST /api/admin/login`
+- Route protected: `auth:sanctum`
+- Admin-only: middleware `role:admin`
 
-### Auth
-- `POST /api/v1/auth/student/login`
-- `POST /api/v1/auth/admin/login`
-- `GET /api/v1/auth/me`
-- `POST /api/v1/auth/logout`
+## Endpoint Contract (Primary)
+1. `POST /api/admin/login`
+2. `GET /api/admin/dashboard`
+3. `GET /api/config/whitelist-domains`
+4. `GET /api/config/exam-url-patterns`
+5. `POST /api/exams/verify-entry-code`
+6. `POST /api/exams/verify-exit-code`
+7. `POST /api/exams/start-session`
+8. `POST /api/exams/end-session`
+9. `POST /api/violations/log`
+10. `GET /api/admin/violations`
+11. `PATCH /api/admin/exams/{id}/entry-code`
+12. `PATCH /api/admin/exams/{id}/exit-code`
 
-### Student
-- `GET /api/v1/student/exams/active`
-- `GET /api/v1/student/sessions/active`
-- `POST /api/v1/student/exams/{exam}/entry-code/verify`
-- `POST /api/v1/student/sessions/{session}/exit-code/verify`
-- `POST /api/v1/student/sessions/{session}/violations`
+Dokumen kontrak detail:
+- [API_CONTRACT_ANDROID.md](/C:/Users/jovia/androidstudio/exambro-android/backend/docs/API_CONTRACT_ANDROID.md)
 
-### Admin
-- `GET /api/v1/admin/dashboard/summary`
-- `GET /api/v1/admin/sessions/active`
-- `GET /api/v1/admin/violations`
-- `GET /api/v1/admin/exams`
-- `POST /api/v1/admin/exams`
-- `PUT /api/v1/admin/exams/{exam}`
-- `PUT /api/v1/admin/exams/{exam}/codes`
-- `GET /api/v1/admin/config`
-- `PUT /api/v1/admin/config`
+## Response Envelope
+Success:
+```json
+{
+  "success": true,
+  "message": "Human readable message",
+  "data": {},
+  "meta": {}
+}
+```
 
-## Catatan Keamanan
-- Kode ujian disimpan hash (`entry_code_hash`, `exit_code_hash`).
-- Token auth pakai Sanctum.
-- Role guard pakai middleware `role:student` / `role:admin`.
+Error:
+```json
+{
+  "success": false,
+  "message": "Error message",
+  "data": null,
+  "errors": {},
+  "meta": {}
+}
+```
 
-## Next Stage
-- Integrasi penuh Moodle API (sync course/quiz).
-- Hardening audit trail (IP signature, anti-tamper hints).
-- Web admin panel (opsional) di backend yang sama.
+## Error Handling & Logging Stabilization
+- Global API exception handling diseragamkan di `bootstrap/app.php`:
+  - validation (422)
+  - unauthenticated (401)
+  - forbidden (403)
+  - not found (404)
+  - internal error (500)
+- Logging ditambahkan pada flow kritis:
+  - admin login sukses/gagal
+  - verify entry/exit code
+  - start/end session
+  - violation logging/list
+  - update exam entry/exit code
+
+## Validation Status
+- Syntax check file backend yang diubah: lolos (`php -l`).
+
+## Production Readiness Notes
+1. HTTPS only di production.
+2. Jangan hardcode secret/token.
+3. Gunakan `APP_DEBUG=false` di production.
+4. Siapkan queue worker untuk retry/sync violation pada skala besar.
+5. Siapkan rate limiting untuk endpoint auth dan endpoint kritis.
+6. Sinkronkan hardening dengan Android (SSL pinning roadmap).
+
+## Testing & Release
+- Checklist testing E2E: [TESTING_CHECKLIST.md](/C:/Users/jovia/androidstudio/exambro-android/docs/TESTING_CHECKLIST.md)
+- Release notes: [RELEASE_NOTES.md](/C:/Users/jovia/androidstudio/exambro-android/RELEASE_NOTES.md)
+
+## TODO Integrasi Production
+1. Endpoint refresh/revoke token admin.
+2. Policy authorization yang lebih granular.
+3. API Resource/versioned contract untuk stabilitas mapping.
+4. Audit trail tambahan (IP/user-agent/device fingerprint hash).
+5. Feature tests untuk auth, session lifecycle, violation filters, exam code management.
+6. OpenAPI/Swagger spec final.

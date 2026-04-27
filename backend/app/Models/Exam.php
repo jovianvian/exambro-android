@@ -6,13 +6,17 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Exam extends Model
 {
-    use HasFactory;
+    use HasFactory, SoftDeletes;
 
     protected $fillable = [
+        'uuid',
         'name',
+        'course_id',
         'moodle_course_id',
         'moodle_quiz_id',
         'moodle_exam_url',
@@ -37,9 +41,24 @@ class Exam extends Model
         ];
     }
 
+    public function course(): BelongsTo
+    {
+        return $this->belongsTo(Course::class);
+    }
+
     public function sessions(): HasMany
     {
         return $this->hasMany(ExamSession::class);
+    }
+
+    public function examCode(): HasOne
+    {
+        return $this->hasOne(ExamCode::class);
+    }
+
+    public function violations(): HasMany
+    {
+        return $this->hasMany(ViolationLog::class);
     }
 
     public function accessCodeHistories(): HasMany

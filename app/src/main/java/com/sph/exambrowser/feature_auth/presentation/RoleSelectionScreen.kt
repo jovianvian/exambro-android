@@ -1,18 +1,22 @@
 package com.sph.exambrowser.feature_auth.presentation
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import com.sph.exambrowser.core.designsystem.AppSpacing
+import com.sph.exambrowser.core.designsystem.components.AppPrimaryButton
+import com.sph.exambrowser.core.designsystem.components.AppSecondaryButton
+import com.sph.exambrowser.core.designsystem.components.AppSoftCard
+import com.sph.exambrowser.core.designsystem.components.SphTopAppBar
+import com.sph.exambrowser.ui.theme.AppColors
 
 @Composable
 fun RoleSelectionScreen(
@@ -22,27 +26,41 @@ fun RoleSelectionScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .padding(horizontal = AppSpacing.large)
+            .verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(AppSpacing.large),
     ) {
-        Text(
-            text = "Choose Access Role",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary,
+        SphTopAppBar(
+            title = "SPH Exam Browser",
+            subtitle = "Role Access Selection",
         )
+
         Text(
-            text = "Select mode for exam session.",
-            modifier = Modifier.padding(top = 8.dp, bottom = 24.dp),
+            text = "Pilih akses sesuai peran sesi ujian Anda.",
+            style = MaterialTheme.typography.bodyLarge,
+            color = AppColors.TextSecondary,
         )
-        Button(onClick = onStudentSelected, modifier = Modifier.padding(bottom = 12.dp)) {
-            Text("Student")
+
+        AppSoftCard(
+            title = "Student Access",
+            subtitle = "Masuk sebagai siswa untuk membuka course Moodle dan mengikuti exam mode.",
+        ) {
+            AppPrimaryButton(text = "Masuk Sebagai Student", onClick = onStudentSelected)
         }
-        Button(onClick = onAdminSelected) {
-            Text("Super Admin / Petugas")
+
+        AppSoftCard(
+            title = "Super Admin / Petugas",
+            subtitle = "Masuk untuk monitoring ujian aktif, pengaturan kode, dan verifikasi pelanggaran.",
+        ) {
+            AppSecondaryButton(text = "Masuk Sebagai Admin", onClick = onAdminSelected)
         }
+
+        Text(
+            text = "Pastikan memilih role yang benar sebelum melanjutkan.",
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+            style = MaterialTheme.typography.labelMedium,
+            color = AppColors.TextSecondary,
+        )
     }
 }
 

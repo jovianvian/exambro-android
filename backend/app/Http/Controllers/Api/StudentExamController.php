@@ -63,6 +63,7 @@ class StudentExamController extends Controller
             ],
             [
                 'session_uuid' => (string) Str::uuid(),
+                'course_id' => $exam->course_id,
                 'device_id' => $request->string('device_id'),
                 'device_model' => $request->string('device_model'),
                 'app_version' => $request->string('app_version'),
@@ -107,8 +108,11 @@ class StudentExamController extends Controller
         $violation = ViolationLog::query()->create([
             'exam_session_id' => $session->id,
             'exam_id' => $session->exam_id,
+            'course_id' => $session->course_id,
             'student_id' => $session->student_id,
             'event_type' => $request->string('event_type'),
+            'message' => $request->input('metadata.message'),
+            'current_url' => $request->input('metadata.current_url'),
             'severity' => $request->string('severity'),
             'metadata' => $request->input('metadata', []),
             'occurred_at' => $request->date('occurred_at') ?? now(),

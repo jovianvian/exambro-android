@@ -1,11 +1,51 @@
 <?php
 
+use App\Http\Controllers\Api\AdminAuthApiController;
+use App\Http\Controllers\Api\AdminDashboardApiController;
 use App\Http\Controllers\Api\AdminExamController;
+use App\Http\Controllers\Api\AdminExamCodeApiController;
 use App\Http\Controllers\Api\AdminMonitoringController;
 use App\Http\Controllers\Api\AppConfigController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\ConfigApiController;
+use App\Http\Controllers\Api\ExamSessionApiController;
 use App\Http\Controllers\Api\StudentExamController;
+use App\Http\Controllers\Api\ViolationApiController;
 use Illuminate\Support\Facades\Route;
+
+/*
+|--------------------------------------------------------------------------
+| SPH Exam Browser API (Primary Contract)
+|--------------------------------------------------------------------------
+| Endpoints below follow the requested /api/... contract for Android app
+| integration. Old /api/v1/... endpoints remain available for compatibility.
+*/
+
+Route::post('/admin/login', [AdminAuthApiController::class, 'login']);
+
+Route::get('/config/whitelist-domains', [ConfigApiController::class, 'whitelistDomains']);
+Route::get('/config/exam-url-patterns', [ConfigApiController::class, 'examUrlPatterns']);
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/exams/verify-entry-code', [ExamSessionApiController::class, 'verifyEntryCode']);
+    Route::post('/exams/verify-exit-code', [ExamSessionApiController::class, 'verifyExitCode']);
+    Route::post('/exams/start-session', [ExamSessionApiController::class, 'startSession']);
+    Route::post('/exams/end-session', [ExamSessionApiController::class, 'endSession']);
+    Route::post('/violations/log', [ViolationApiController::class, 'log']);
+
+    Route::middleware('role:admin')->prefix('admin')->group(function () {
+        Route::get('/dashboard', [AdminDashboardApiController::class, 'index']);
+        Route::get('/violations', [ViolationApiController::class, 'adminIndex']);
+        Route::patch('/exams/{id}/entry-code', [AdminExamCodeApiController::class, 'patchEntryCode']);
+        Route::patch('/exams/{id}/exit-code', [AdminExamCodeApiController::class, 'patchExitCode']);
+    });
+});
+
+/*
+|--------------------------------------------------------------------------
+| Legacy v1 API (Backward Compatibility)
+|--------------------------------------------------------------------------
+*/
 
 Route::prefix('v1')->group(function () {
     Route::post('/auth/student/login', [AuthController::class, 'studentLogin']);
@@ -38,4 +78,3 @@ Route::prefix('v1')->group(function () {
         });
     });
 });
-
